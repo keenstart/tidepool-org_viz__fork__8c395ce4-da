@@ -258,6 +258,36 @@ export function formatDuration(duration, opts = {}) {
 }
 
 /**
+ * Generates a formatted string message about how long ago a past UTC date was compared to now.
+ *
+ * @param {string} utcDateString - A past UTC date string.
+ * @param {object} timePrefs - An object containing timezone preferences, with `timezoneAware` (boolean) and `timezoneName` (string).
+ * @param {string} [dateFormat='YYYY-MM-DD'] - A Moment.js format string for the date if it was more than 30 days ago.
+ * @returns {string} A formatted string: "Today", "Yesterday", "x days ago", or a formatted date string.
+ */
+export function formatTimeAgo(utcDateString, timePrefs, dateFormat = 'YYYY-MM-DD') {
+  const timezone = getTimezoneFromTimePrefs(timePrefs);
+  const now = moment.tz(timezone);
+
+  const uploadCeiling = moment(getLocalizedCeiling(utcDateString, timePrefs));
+  const currentCeiling = moment(getLocalizedCeiling(now.toISOString(), timePrefs));
+
+  const days = moment.duration(currentCeiling.diff(uploadCeiling)).asDays();
+
+  if (days < 1) {
+    return 'Today';
+  }
+  if (days < 2) {
+    return 'Yesterday';
+  }
+  if (days <= 30) {
+    return `${Math.floor(days)} days ago`;
+  }
+
+  return moment.utc(utcDateString).tz(timezone).format(dateFormat);
+}
+
+/**
  * formatLocalizedFromUTC
  * @param {String} utc - Zulu timestamp (Integer hammertime also OK)
  * @param {Object} timePrefs - object containing timezoneAware Boolean and timezoneName String
